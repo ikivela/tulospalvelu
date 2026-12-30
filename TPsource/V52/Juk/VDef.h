@@ -190,7 +190,18 @@
 #define LARVO 15
 
 #ifndef HAJONTA
-#define HAJONTA  8
+#define HAJONTA  20
+#endif
+
+// Course id length (osrec::hajonta) in data files written by version 5.20
+// and earlier. Such files are converted when the competition is opened.
+#define HAJONTA_V520  8
+
+// Length of a course name (ratatp::tunnus): never shorter than the course id
+#if HAJONTA > 11
+#define RATATUNNUSL  HAJONTA
+#else
+#define RATATUNNUSL  11
 #endif
 
 #define SELITYS 9
@@ -364,6 +375,7 @@ typedef struct {
 	bool rogaining;
 	int analoolisa;
 	wchar_t kartta[200];
+	wchar_t tiedversio[8];   // VersionId read from KilpSrj.xml (empty: not read)
 	}  kilpparamtp;
 
 typedef struct {
@@ -839,7 +851,7 @@ public:
 #define MAXKILPRECSIZE KILPRECSIZE
 
 typedef struct {
-	wchar_t tunnus[12];
+	wchar_t tunnus[RATATUNNUSL+1];
 	char rata[HAJONTA+1];
 	INT rastiluku;
 	INT ennakko;     // nollaus ennakko sek ennen lähtöä, -32767: vaihtelee

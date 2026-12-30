@@ -645,6 +645,38 @@
       "kind": "control",
       "expected": "PASS: a receiving station keeps the same record active as the reading station, in both reading orders",
       "timeout": 30
+    },
+    {
+      "id": "v-issue51-control-layout",
+      "program": "TpCoreJuk",
+      "test_case": "Issue 51 control: old and new relay leg layouts",
+      "kind": "control",
+      "expected": "PASS: the 5.20 leg is 148 bytes and differs from the current one only by the course id field (HAJONTA_V520 8 -> HAJONTA 20)",
+      "timeout": 30
+    },
+    {
+      "id": "v-issue51-record",
+      "program": "TpCoreJuk",
+      "test_case": "Issue 51: one old record converts field by field",
+      "kind": "control",
+      "expected": "PASS: every leg field and split time of a 5.20 record is kept; a 20-character course id round-trips, 21 is reported",
+      "timeout": 30
+    },
+    {
+      "id": "v-issue51-file",
+      "program": "TpCoreJuk",
+      "test_case": "Issue 51: old KILP.DAT is detected and converted before it is opened",
+      "kind": "control",
+      "expected": "PASS: a 5.20 KILP.DAT is detected from its header, converted with a .haj8 backup and opens with the current record length",
+      "timeout": 30
+    },
+    {
+      "id": "v-issue51-control-nochange",
+      "program": "TpCoreJuk",
+      "test_case": "Issue 51 control: current and unknown files are not converted",
+      "kind": "control",
+      "expected": "PASS: a current file, a missing file and a file whose header does not match are not reported as old",
+      "timeout": 30
     }
   ]
 }

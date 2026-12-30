@@ -120,6 +120,9 @@ __fastcall TFormRadat::TFormRadat(TComponent* Owner)
 		ScaleBy(Screen->PixelsPerInch, 96);
 	}
 	rata_re = (ratatp *) calloc(MAXRATA, sizeof(ratatp));
+	// A course name longer than the course id stored for each competitor
+	// (HAJONTA) would be cut when it is assigned, so it cannot be typed.
+	EdtRNimi->MaxLength = HAJONTA;
 }
 //---------------------------------------------------------------------------
 __fastcall TFormRadat::~TFormRadat(void)

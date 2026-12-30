@@ -2539,6 +2539,39 @@ void asetaOletusarvot(void)
 		Sarjat[i].nollaa();
 }
 
+// Converts the data file to the current course id length (HAJONTA) if it
+// was written by version 5.20 or earlier (HAJONTA_V520), keeping the
+// original. Returns 1 if the old file could not be converted; the program
+// must not open it then.
+static int muunnaVanhaDataTiedosto(void)
+{
+	wchar_t msg[600], wnimi[200], wvarm[260];
+	char varmistus[260];
+	int haj;
+
+	haj = tunnistaHajontaPituus(dataf2name);
+	if (haj == 0 || haj == HAJONTA)
+		return(0);
+	ansitowcs(wnimi, dataf2name, sizeof(wnimi)/sizeof(wchar_t)-1);
+	if (muunnaHajontaPituus(dataf2name, haj, varmistus, sizeof(varmistus))) {
+		swprintf(msg, L"Tiedosto %s on vanhan version muodossa (ratatunnus %d merkkiä). "
+			L"Sen muuntaminen uuteen muotoon (%d merkkiä) ei onnistunut, eikä tiedostoa muutettu.",
+			wnimi, haj, HAJONTA);
+		writeerror_w(msg, 0);
+		return(1);
+		}
+	ansitowcs(wvarm, varmistus, sizeof(wvarm)/sizeof(wchar_t)-1);
+	swprintf(msg, L"Tiedosto %s (versio %s) on muunnettu uuteen muotoon: ratatunnuksen pituus %d -> %d merkkiä.\n"
+		L"Alkuperäinen tiedosto on tallessa nimellä %s. Vanhemmat ohjelmaversiot eivät lue muunnettua tiedostoa.",
+		wnimi, kilpparam.tiedversio[0] ? kilpparam.tiedversio : L"?", haj, HAJONTA, wvarm);
+#ifndef _CONSOLE
+	Application->MessageBoxW(msg, L"Tiedoston muunto", MB_OK);
+#else
+	writeerror_w(msg, 0);
+#endif
+	return(0);
+}
+
 int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
    {
    int  y,bd,i,nc, ntls, ret = 0;
@@ -2722,6 +2755,8 @@ int aloitus(int argc, wchar_t *argv[], wchar_t *cfgflnm)
 
 	for (i=0; i < sarjaluku; i++)
 		prior0[i] = 1;
+   if (muunnaVanhaDataTiedosto())
+		return(1);
    if (openfile(&datf2,dataf2name,kilpparam.kilprecsize)) {
 	   FILE *fl;
 	   if ((fl = fopen(dataf2name, "rb")) != NULL) {

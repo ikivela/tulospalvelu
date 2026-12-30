@@ -180,6 +180,12 @@ Lähteet: `Hk/HkDef.h:168-212`, `Juk/VDef.h:107-203`. Kokovakioissa on kolme poi
 / Size constants are equal within a domain; exceptions NREGNLY (T-024), non-shipped configurations
 (T-051) and `MAX_LAHPORTTI` (64 everywhere).
 
+Muutos auditoinnin jälkeen (issue #51): viestin `HAJONTA` on 20 `Juk/VDef.h`:ssa ja kaikissa
+viestiprojekteissa (ViestiWin, ViestiMaali, ViestiLuenta, TpCoreJuk); HK:n arvo on ennallaan 11.
+Version 5.20 tiedostot muunnetaan avattaessa (`tiedostomuodot.md`, Vanha muoto).
+/ Change after the audit (issue #51): relay `HAJONTA` is 20 in `Juk/VDef.h` and in every relay
+project; HK stays 11. Version 5.20 data files are converted when opened.
+
 ### 3.4 Kuolleet ja koskaan määrittelemättömät / Dead and never-defined
 
 107 makroa ei määritellä missään projektissa eikä lähteessä. Ryhmät (merkitykset osin nimen

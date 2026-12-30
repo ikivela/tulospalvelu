@@ -207,8 +207,9 @@ static wchar_t *SakLaji[2] = {L"Shooting", L"Other"};
 #define TAGFirstFinishStarts	    152   // vanha nimi: lukeminen vastaa uusia OnlyFirstFinishCounts + seuraavan StartsAtPreviousFirstFinish
 #define TAGOnlyFirstFinishCounts	    153
 #define TAGStartsAtPreviousFirstFinish	    154
+#define TAGCourseIdLength	    155   // course id length in the data file (FileFormat)
 
-static wchar_t *srjtag[155] = {
+static wchar_t *srjtag[156] = {
 	L"Event",
 	L"Software",
 	L"VersionId",
@@ -363,7 +364,8 @@ static wchar_t *srjtag[155] = {
 	L"EmitToSplits",
 	L"FirstFinishStarts",
 	L"OnlyFirstFinishCounts",
-	L"StartsAtPreviousFirstFinish"
+	L"StartsAtPreviousFirstFinish",
+	L"CourseIdLength"
 	};
 
 int powi(int i, int j)
@@ -430,6 +432,9 @@ static int loadSoftwareData(xml_node *node, int nnode)
 	for (inode = 1; inode <= nnode; inode++) {
 		switch (node[inode].tagid) {
 			case TAGVersionId :
+				// Kept for messages; the data file layout is detected from the
+				// file itself when it is opened (tunnistaHajontaPituus, vdat.cpp)
+				node[inode].gettext(kilpparam.tiedversio, sizeof(kilpparam.tiedversio)/sizeof(wchar_t));
 				break;
 			case TAGFileFormat :
 				break;
@@ -1701,6 +1706,7 @@ void kirjXmlSoftware(TextFl *outfl, int level)
 	outfl->put_wtag(srjtag[TAGFileFormat], level++);
 	outfl->put_wxml_d(srjtag[TAGLegs], kilpparam.n_os, level);
 	outfl->put_wxml_d(srjtag[TAGIntermediaries], kilpparam.valuku, level);
+	outfl->put_wxml_d(srjtag[TAGCourseIdLength], HAJONTA, level);
 	outfl->put_wantitag(srjtag[TAGFileFormat], --level);
 	outfl->put_wantitag(srjtag[TAGSoftware], --level);
 }

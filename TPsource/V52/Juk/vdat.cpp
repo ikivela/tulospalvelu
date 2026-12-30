@@ -129,6 +129,157 @@ void putrec_1(kilptietue *kilp, INT d)
    LeaveCriticalSection(&kilpdat_CriticalSection);
    }
 
+// Data files written by version 5.20 and earlier have a course id field
+// (osrec::hajonta) of HAJONTA_V520+1 bytes; later versions use HAJONTA+1.
+// Nothing else in the record differs, so a record is converted by moving the
+// part of each leg that follows the course id. The functions below use the
+// record sizes in kilpparam, so they are called after luesarjat().
+
+// Offset of osrec::hajonta within a leg (VDef.h packs the structure).
+static int hajontaOffset(void)
+{
+	static osrec os;
+	return((int) ((char *) os.hajonta - (char *) &os));
+}
+
+// Length of a leg and of a whole record in a data file whose course id
+// field holds hajLen characters.
+int osRecLenHaj(int hajLen)
+{
+	return(kilpparam.osrecsize - (HAJONTA - hajLen));
+}
+
+int kilpRecLenHaj(int hajLen)
+{
+	return(kilpparam.kilprecsize0 + kilpparam.n_os * osRecLenHaj(hajLen));
+}
+
+// Converts one competitor record from course id length vanhaHaj to HAJONTA.
+// uusi receives kilpparam.kilprecsize bytes. A longer old course id is cut.
+void muunnaKilpTietueHaj(char *uusi, const char *vanha, int vanhaHaj)
+{
+	int hoff = hajontaOffset();
+	int vlen = osRecLenHaj(vanhaHaj);
+	int nhaj = vanhaHaj < HAJONTA ? vanhaHaj : HAJONTA;
+
+	memset(uusi, 0, kilpparam.kilprecsize);
+	memcpy(uusi, vanha, kilpparam.kilprecsize0);
+	for (int os = 0; os < kilpparam.n_os; os++) {
+		const char *v = vanha + kilpparam.kilprecsize0 + os * vlen;
+		char *u = uusi + kilpparam.kilprecsize0 + os * kilpparam.osrecsize;
+		memcpy(u, v, hoff + nhaj);
+		memcpy(u + hoff + HAJONTA + 1, v + hoff + vanhaHaj + 1,
+			vlen - hoff - vanhaHaj - 1);
+		}
+}
+
+// Returns the course id length of data file fname: HAJONTA, HAJONTA_V520,
+// or 0 if the file is missing or matches neither layout (openfile then
+// reports it as before). Header record 0 holds firstfree, numberfree, int1
+// and int2 as 16-bit values (tacompress in dbboxm); int2 is the record count
+// written by closefile. The test is the one openfile in dbbox1.cpp makes,
+// including its tolerance of a count one too small.
+int tunnistaHajontaPituus(char *fname)
+{
+	static const int pituudet[2] = {HAJONTA, HAJONTA_V520};
+	unsigned short otsikko[4];
+	FILE *fl;
+	long flen;
+	int ok;
+
+	if ((fl = fopen(fname, "rb")) == NULL)
+		return(0);
+	fseek(fl, 0, SEEK_END);
+	flen = ftell(fl);
+	rewind(fl);
+	ok = fread(otsikko, sizeof(otsikko), 1, fl) == 1;
+	fclose(fl);
+	if (!ok)
+		return(0);
+	for (int ero = 0; ero < 2; ero++) {
+		for (int i = 0; i < 2; i++) {
+			long reclen = kilpRecLenHaj(pituudet[i]);
+			if (flen >= reclen && flen % reclen == 0 &&
+				otsikko[3] == (unsigned short) (flen / reclen - ero))
+				return(pituudet[i]);
+			}
+		}
+	return(0);
+}
+
+// Converts data file fname from course id length vanhaHaj to HAJONTA. The
+// original file is kept: it is renamed to fname.hajN (N = vanhaHaj), or
+// fname.hajN.1 ... fname.hajN.9 if that name is taken; varmistus receives the
+// name used. Returns 0 on success. On failure fname is left as it was.
+int muunnaHajontaPituus(char *fname, int vanhaHaj, char *varmistus, int varmlen)
+{
+	char tmpname[260], bakname[260];
+	char *vbuf, *ubuf;
+	FILE *vfl, *ufl;
+	int vlen = kilpRecLenHaj(vanhaHaj), er = 0;
+	long r = 0;
+
+	if (strlen(fname) > sizeof(tmpname) - 20)
+		return(1);
+	sprintf(tmpname, "%s.uusi", fname);
+	bakname[0] = 0;
+	for (int i = 0; i < 10; i++) {
+		if (i == 0)
+			sprintf(bakname, "%s.haj%d", fname, vanhaHaj);
+		else
+			sprintf(bakname, "%s.haj%d.%d", fname, vanhaHaj, i);
+		if ((vfl = fopen(bakname, "rb")) == NULL)
+			break;
+		fclose(vfl);
+		bakname[0] = 0;
+		}
+	if (!bakname[0] || (int) strlen(bakname) >= varmlen)
+		return(1);
+	if ((vbuf = (char *) calloc(vlen + kilpparam.kilprecsize, 1)) == NULL)
+		return(1);
+	ubuf = vbuf + vlen;
+	if ((vfl = fopen(fname, "rb")) == NULL) {
+		free(vbuf);
+		return(1);
+		}
+	if ((ufl = fopen(tmpname, "wb")) == NULL) {
+		fclose(vfl);
+		free(vbuf);
+		return(1);
+		}
+	for (r = 0; fread(vbuf, vlen, 1, vfl) == 1; r++) {
+		if (r == 0) {
+			// Header record: the dbboxm header and maaliajat, no legs
+			memset(ubuf, 0, kilpparam.kilprecsize);
+			memcpy(ubuf, vbuf, vlen < kilpparam.kilprecsize ? vlen : kilpparam.kilprecsize);
+			}
+		else
+			muunnaKilpTietueHaj(ubuf, vbuf, vanhaHaj);
+		if (fwrite(ubuf, kilpparam.kilprecsize, 1, ufl) != 1) {
+			er = 1;
+			break;
+			}
+		}
+	if (ferror(vfl) || r == 0)
+		er = 1;
+	fclose(vfl);
+	if (fclose(ufl) != 0)
+		er = 1;
+	free(vbuf);
+	if (!er && rename(fname, bakname) != 0)
+		er = 1;
+	if (!er && rename(tmpname, fname) != 0) {
+		rename(bakname, fname);
+		er = 1;
+		}
+	if (er) {
+		remove(tmpname);
+		return(1);
+		}
+	strcpy(varmistus, bakname);
+	return(0);
+}
+
 INT32 oslahto(kilptietue *kilp, INT osuus)
    {
    if (!osuus) return(Sarjat[kilp->sarja].lahto);

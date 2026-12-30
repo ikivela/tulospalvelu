@@ -202,6 +202,20 @@ viestikäännöksissä, joten MSVC ja bcc32 sopivat yhteen.
 Strings are 8-bit, forced to UTF-8; older OEM/ANSI files cannot be told apart.
 `n_os` and `valuku` come from XML without an upper-bound check (H-042).
 
+**Muutos auditoinnin jälkeen (issue #51).** Viestin `HAJONTA` on 20 (oli 8), joten
+`osrec::hajonta` on 21 tavua ja jokainen osuus 12 tavua pidempi: `OSRECSIZE0` on 160,
+`KILPRECSIZE0` ennallaan 138. `ratatp::tunnus` on `RATATUNNUSL`+1 merkkiä (20+1).
+`KilpSrj.xml`:n `FileFormat`-osaan kirjoitetaan `CourseIdLength`. Osuussanoman
+(`OSUUST`) pituus muuttuu, joten kaikilla työasemilla on oltava sama versio; vanhan
+version sanomat hylätään pituustarkistuksessa.
+
+**Change after the audit (issue #51).** Relay `HAJONTA` is 20 (was 8), so
+`osrec::hajonta` is 21 bytes and every leg is 12 bytes longer: `OSRECSIZE0` is 160,
+`KILPRECSIZE0` stays 138. `ratatp::tunnus` holds `RATATUNNUSL`+1 characters (20+1).
+`KilpSrj.xml` gets `CourseIdLength` in `FileFormat`. The leg message (`OSUUST`)
+changes length, so all workstations must run the same version; messages from an older
+version are rejected by the length check.
+
 ## Vanha muoto / Old format (Q4)
 
 Vanhaa muotoa ei tunnisteta automaattisesti. Vanha `KILP.DAT` luetaan vain
@@ -214,6 +228,20 @@ There is no automatic detection. Old `KILP.DAT` files are read only by an explic
 GUI import where the user types the layout parameters; they are not clamped and
 buffers are fixed (H-049). At normal startup a wrong-format file is usually
 rejected by the length check.
+
+**Muutos auditoinnin jälkeen (issue #51).** Viestiohjelmat tunnistavat version 5.20
+`KILP.DAT`:n (ratatunnus 8 merkkiä) otsakkeen tietuemäärästä ja tiedoston pituudesta
+ennen tiedoston avaamista ja muuntavat sen uuteen muotoon. Alkuperäinen tiedosto jää
+nimelle `KILP.DAT.haj8` (tai `.haj8.1` ... `.haj8.9`). Tiedosto, jonka otsake ei vastaa
+kumpaakaan muotoa, jätetään `openfile`n pituustarkistukselle kuten ennenkin
+(`Juk/vdat.cpp` `tunnistaHajontaPituus`, `muunnaHajontaPituus`; `Juk/VInit.cpp`
+`muunnaVanhaDataTiedosto`; testit `Tests/core/VHajontaTests.cpp`).
+
+**Change after the audit (issue #51).** The relay programs detect a version 5.20
+`KILP.DAT` (8-character course id) from the header record count and the file length
+before opening it, and convert it. The original is kept as `KILP.DAT.haj8` (or
+`.haj8.1` ... `.haj8.9`). A file whose header matches neither layout is left to the
+`openfile` length check as before.
 
 ## COMFILE.DAT
 
